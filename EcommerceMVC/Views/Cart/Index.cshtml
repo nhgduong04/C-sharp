@@ -1,0 +1,156 @@
+﻿@model IEnumerable<EcommerceMVC.ViewModels.CartItem>
+@{
+    ViewData["Title"] = "Gio hang";
+}
+
+<!-- Single Page Header start -->
+<div class="container-fluid page-header py-5">
+    <h1 class="text-center text-white display-6">Cart</h1>
+    <ol class="breadcrumb justify-content-center mb-0">
+        <li class="breadcrumb-item"><a href="#">Home</a></li>
+        <li class="breadcrumb-item"><a href="#">Pages</a></li>
+        <li class="breadcrumb-item active text-white">Cart</li>
+    </ol>
+</div>
+<!-- Single Page Header End -->
+<!-- Cart Page Start -->
+<div class="container-fluid py-5">
+    <div class="container py-5">
+        <div class="table-responsive">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">Products</th>
+                        <th scope="col">Name</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Quantity</th>
+                        <th scope="col">Total</th>
+                        <th scope="col">Handle</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach(var item in Model)
+                    {
+                        <tr>
+                            <th scope="row" data-item-id="@item.MaHh">
+                                <div class="d-flex align-items-center">
+                                    <img src="~/Hinh/HangHoa/@item.Hinh" class="img-fluid me-5 rounded-circle" style="width: 80px; height: 80px;" alt="@item.TenHh">
+                                </div>
+                            </th>
+                            <td>
+                                <p class="mb-0 mt-4">
+                                    <a asp-action="Detail" asp-controller="HangHoa" asp-route-id="@item.MaHh">@item.TenHh</a>
+                                </p>
+                            </td>
+                            <td>
+                                <p class="mb-0 mt-4">@item.DonGia</p>
+                            </td>
+                            <td>
+                                <div class="input-group quantity mt-4" style="width: 100px;" data-id="@item.MaHh">
+                                    <div class="input-group-btn">
+                                        <button type="button" class="btn btn-sm btn-minus rounded-circle bg-light border" data-action="minus">
+                                            <i class="fa fa-minus"></i>
+                                        </button>
+                                    </div>
+                                    <input type="text" class="form-control form-control-sm text-center border-0 quantity-input" value="@item.SoLuong" data-quantity="@item.SoLuong">
+                                    <div class="input-group-btn">
+                                        <button type="button" class="btn btn-sm btn-plus rounded-circle bg-light border" data-action="plus">
+                                            <i class="fa fa-plus"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <p class="mb-0 mt-4 line-total" data-line-total="@item.ThanhTien">$ @item.ThanhTien.ToString("0.##")</p>
+                            </td>
+                            <td>
+                                <a asp-action="RemoveCart" asp-controller="Cart" asp-route-id="@item.MaHh" class="btn btn-md rounded-circle bg-light border mt-4">
+                                    <i class="fa fa-times text-danger"></i>
+                                </a>
+                            </td>
+
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-5">
+            <input type="text" class="border-0 border-bottom rounded me-5 py-3 mb-4" placeholder="Coupon Code">
+            <button class="btn border-secondary rounded-pill px-4 py-3 text-primary" type="button">Apply Coupon</button>
+        </div>
+        <div class="row g-4 justify-content-end">
+            <div class="col-8"></div>
+            <div class="col-sm-8 col-md-7 col-lg-6 col-xl-4">
+                <div class="bg-light rounded">
+                    <div class="p-4">
+                        <h1 class="display-6 mb-4">Cart <span class="fw-normal">Total</span></h1>
+                        <div class="d-flex justify-content-between mb-4">
+                            <h5 class="mb-0 me-4">Subtotal:</h5>
+                            <p class="mb-0" id="cart-subtotal">$@Model.Sum(p => p.ThanhTien).ToString("0.##")</p>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <h5 class="mb-0 me-4">Shipping</h5>
+                            <div class="">
+                                <p class="mb-0">Flat rate: $0.00</p>
+                            </div>
+                        </div>
+                        <p class="mb-0 text-end">Shipping to Ukraine.</p>
+                    </div>
+                    <div class="py-4 mb-4 border-top border-bottom d-flex justify-content-between">
+                        <h5 class="mb-0 ps-4 me-4">Total</h5>
+                        <p class="mb-0 pe-4" id="cart-total">$@Model.Sum(p => p.ThanhTien).ToString("0.##")</p>
+                    </div>
+                    <a class="btn border-secondary rounded-pill px-4 py-3 text-primary text-uppercase mb-4 ms-4" asp-action="Checkout" asp-controller="Cart">Proceed Checkout</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Cart Page End -->
+
+@section Scripts {
+    <script>
+        (function() {
+            function updateQuantity(id, qty) {
+                fetch('/Cart/UpdateQuantity', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: `id=${id}&quantity=${qty}`
+                })
+                .then(r => r.json())
+                .then(data => {
+                    if (!data.success) return;
+                    const rowQtyInput = document.querySelector(`.quantity[data-id='${id}'] .quantity-input`);
+                    if (rowQtyInput) {
+                        rowQtyInput.value = data.quantity;
+                        rowQtyInput.setAttribute('data-quantity', data.quantity);
+                    }
+                    const lineTotalEl = document.querySelector(`th[data-item-id='${id}']`).parentElement.querySelector('.line-total');
+                    if (lineTotalEl) {
+                        lineTotalEl.textContent = '$ ' + data.lineTotal.toFixed(2).replace(/\.00$/, '');
+                    }
+                    document.getElementById('cart-subtotal').textContent = '$' + data.subtotal.toFixed(2).replace(/\.00$/, '');
+                    document.getElementById('cart-total').textContent = '$' + data.total.toFixed(2).replace(/\.00$/, '');
+
+                    // Update header cart badge quantity if present
+                    const badge = document.getElementById('cart-badge-qty');
+                    if (badge) {
+                        badge.textContent = data.cartCount;
+                    }
+                });
+            }
+
+            document.querySelectorAll('.quantity button').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const container = this.closest('.quantity');
+                    const id = container.getAttribute('data-id');
+                    const input = container.querySelector('.quantity-input');
+                    let current = parseInt(input.getAttribute('data-quantity'));
+                    const action = this.getAttribute('data-action');
+                    if (action === 'plus') current += 1; else current = Math.max(0, current - 1);
+                    updateQuantity(id, current);
+                });
+            });
+        })();
+    </script>
+}
